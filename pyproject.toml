@@ -1,0 +1,16 @@
+[project]
+name = "agy-customizations"
+version = "0.1.0"
+description = "Cross-environment Antigravity / Jetski skills, rules, plugins, and corp-safe export tooling."
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["skills/corp-export/scripts"]
+branch = false
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 95

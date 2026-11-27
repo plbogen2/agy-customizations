@@ -1,0 +1,46 @@
+{
+  "title": "PAUL'S TURKEY GIBLET GRAVY",
+  "subtitle": "Enhanced Turkey Broth & White Wine Gravy • Makes ~6 Cups",
+  "theme": "poultry",
+  "sections": [
+    {
+      "title": "PART 1: TURKEY BROTH",
+      "method_title": "BROTH METHOD (YIELD ~5 CUPS)",
+      "ingredients": [
+        {"amount": "1 tbsp", "item": "Vegetable oil"},
+        {"amount": "Giblets", "item": "Turkey giblets (neck, heart, gizzard)"},
+        {"amount": "1 med", "item": "Yellow onion, chopped"},
+        {"amount": "1½ qts", "item": "Turkey stock (6 cups)"},
+        {"amount": "Required", "item": "Dried sage & thyme"},
+        {"amount": "To taste", "item": "Herbes de Provence (best) or poultry seasoning"}
+      ],
+      "instructions": [
+        "<b>1. Sauté Giblets & Onion:</b> Heat 1 tbsp vegetable oil in a saucepan over medium-high heat. Add giblets and brown well. Add chopped onion and sauté until softened.",
+        "<b>2. Cover & Sweat:</b> Cover the pot, lower heat, and let sweat for <b>20 minutes</b> to draw out natural juices.",
+        "<b>3. Add Stock & Herbs:</b> Pour in 1½ quarts turkey stock. Add sage and thyme (essential), plus Herbes de Provence (preferred) or poultry seasoning mixture to taste.",
+        "<b>4. Simmer:</b> Simmer gently uncovered for <b>30 minutes</b> to infuse flavors.",
+        "<b>5. Strain:</b> Strain out and discard the onion and giblets, reserving the clear fortified broth."
+      ]
+    },
+    {
+      "title": "PART 2: GRAVY",
+      "method_title": "GRAVY METHOD (PREPARE WHILE TURKEY ROASTS)",
+      "ingredients": [
+        {"amount": "3 tbsp", "item": "Butter"},
+        {"amount": "¼ cup", "item": "All-purpose flour"},
+        {"amount": "4 cups", "item": "Prepared turkey broth"},
+        {"amount": "1 cup", "item": "Dry white wine"},
+        {"amount": "To taste", "item": "Salt & pepper"},
+        {"amount": "As needed", "item": "Cornstarch slurry (to thicken)"}
+      ],
+      "instructions": [
+        "<b>1. Roux:</b> Melt 3 tbsp butter in a saucepan over medium heat. Whisk in ¼ cup flour and cook 1–2 minutes.",
+        "<b>2. Combine with Broth:</b> Slowly whisk in 4 cups of the prepared turkey broth.",
+        "<b>3. Immersion Blend:</b> Blend directly in the pot with an immersion blender until completely smooth.",
+        "<b>4. Simmer:</b> Simmer gently for <b>30 minutes</b>.",
+        "<b>5. Add Wine & Season:</b> Stir in 1 cup dry white wine. Season with salt and pepper to taste.",
+        "<b>6. Thicken (If Needed):</b> Whisk 1–2 tbsp cornstarch with equal cold water into a smooth slurry. Whisk into simmering gravy and boil 1 minute until desired thickness is reached."
+      ]
+    }
+  ]
+}
