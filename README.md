@@ -12,7 +12,9 @@ agy-customizations/
 │   ├── corp-export/              # Audit & export non-sensitive corp customizations
 │   ├── cross-platform-skills/    # Audit & refactor skills/scripts for Windows & Linux
 │   ├── quality-coverage-gate/    # Lint, pattern/anti-pattern & >=95% coverage gate
-│   └── recipe-pdf-formatter/     # Concise recipe card & printable PDF formatter
+│   ├── recipe-pdf-formatter/     # Concise recipe card & printable PDF formatter
+│   └── skill-loader/             # Discover & load dormant skills on demand
+├── catalog/                      # Cold-storage vault for dormant on-demand skills
 ├── plugins/                      # Bundled plugins (skills + rules + MCP + hooks)
 ├── scripts/
 │   ├── bootstrap.py              # Cross-platform setup (Windows, macOS, Linux)
