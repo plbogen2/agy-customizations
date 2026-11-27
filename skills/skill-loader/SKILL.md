@@ -10,46 +10,56 @@ description: >-
 # On-Demand Skill Loader
 
 Keep your active Customizations lean while still having instant access to a
-large library of dormant skills stored in cold-storage vaults (such as
-`catalog/`, `~/.gemini/skill-vault/`, or cloned community skill repos).
+large library of dormant skills stored in cold-storage vaults (`catalog/`,
+`~/.gemini/skill-vault/`, or persisted repos in `~/.gemini/config/skill_vaults.json`).
 
-## How It Works
+## Option A: Native MCP Server (Recommended)
 
-Instead of registering dozens of skills in `~/.gemini/config/skills.json` (which
-injects every skill's name and description into every conversation), store
-dormant skills outside active discovery roots and load them **only when needed**.
+`skill_loader_mcp.py` is a zero-dependency Python 3.10+ stdio MCP server
+exposing `search_skills`, `load_skill`, `read_skill_file`, and `list_vaults`.
 
-## Commands (Cross-Platform Python Stdlib)
+Add to `~/.gemini/config/mcp_config.json` (use `python` on Windows or `python3`
+on Linux/macOS):
 
-### 1. Search Dormant Skills
-
-```bash
-python skills/skill-loader/scripts/skill_loader.py search "<keywords>"
+```json
+{
+  "mcpServers": {
+    "agy-skill-loader": {
+      "command": "python",
+      "args": ["/path/to/agy-customizations/skills/skill-loader/scripts/skill_loader_mcp.py"]
+    }
+  }
+}
 ```
 
-Pass `--vault <path>` (repeatable) to include extra directories (such as a
-cloned community repo). By default, searches `<repo>/catalog` and
-`~/.gemini/skill-vault`.
+## Option B: Cross-Platform CLI
 
-### 2. Load a Skill On Demand (Zero Context Bloat)
+### 1. Manage Cold-Storage Vaults
+
+```bash
+python skills/skill-loader/scripts/skill_loader.py add-vault /path/to/cloned-skills-repo
+python skills/skill-loader/scripts/skill_loader.py list-vaults
+```
+
+### 2. Search Dormant Skills (BM25 + Token Estimates)
+
+```bash
+python skills/skill-loader/scripts/skill_loader.py search "openscad 3d"
+```
+
+Uses mtime-validated index caching and multi-signal BM25 ranking (OR semantics
+with field boosts on `name` and `tags`).
+
+### 3. Load a Skill or Bundled Resource On Demand
 
 ```bash
 python skills/skill-loader/scripts/skill_loader.py load <skill-name>
+python skills/skill-loader/scripts/skill_loader.py read-file <skill-name> references/guide.md
 ```
 
-Prints the skill's `SKILL.md` instructions and lists any bundled `scripts/` or
-`references/` so you can follow them immediately for the current task without
-modifying `~/.gemini/config/skills.json`.
-
-### 3. Temporarily Activate / Deactivate in `skills.json` (Optional)
-
-If a task spans multiple sessions and you want Antigravity to auto-discover the
-skill temporarily:
+### 4. Temporarily Activate / Deactivate in `skills.json`
 
 ```bash
-python skills/skill-loader/scripts/skill_loader.py activate <skill-name> --vault <vault_dir>
-python skills/skill-loader/scripts/skill_loader.py deactivate <skill-name> --vault <vault_dir>
+python skills/skill-loader/scripts/skill_loader.py activate <skill-name> --vault-dir <vault_dir>
+python skills/skill-loader/scripts/skill_loader.py deactivate <skill-name> --vault-dir <vault_dir>
 ```
-
-`activate` adds the skill to `include_only` for that vault entry in
-`~/.gemini/config/skills.json`; `deactivate` removes it cleanly.
