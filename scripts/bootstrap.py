@@ -18,6 +18,9 @@ from pathlib import Path
 
 CONFIG_DIR_REL = Path(".gemini") / "config"
 GLOBAL_RULE_REL = Path(".gemini") / "GEMINI.md"
+MCP_SCRIPT_REL = (
+    Path("skills") / "skill-loader" / "scripts" / "skill_loader_mcp.py"
+)
 
 
 def format_entry_path(target: Path, home: Path) -> str:
@@ -122,6 +125,47 @@ def sync_global_rule(
     return "copied"
 
 
+def upsert_mcp_server(
+    mcp_config_path: Path,
+    repo_root: Path,
+    *,
+    dry_run: bool = False,
+) -> bool:
+    """Register agy-skill-loader in mcp_config.json without clobbering others."""
+    mcp_script = (repo_root / MCP_SCRIPT_REL).resolve()
+    if not mcp_script.exists():
+        return False
+
+    if mcp_config_path.exists() and mcp_config_path.read_text(encoding="utf-8").strip():
+        data = json.loads(mcp_config_path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError(f"Expected JSON object in {mcp_config_path}")
+    else:
+        data = {}
+
+    servers = data.get("mcpServers")
+    if servers is None:
+        servers = {}
+        data["mcpServers"] = servers
+    if not isinstance(servers, dict):
+        raise ValueError(f"Expected 'mcpServers' object in {mcp_config_path}")
+
+    desired = {
+        "command": Path(sys.executable).as_posix(),
+        "args": [mcp_script.as_posix()],
+    }
+    if servers.get("agy-skill-loader") == desired:
+        return False
+
+    servers["agy-skill-loader"] = desired
+    if not dry_run:
+        mcp_config_path.parent.mkdir(parents=True, exist_ok=True)
+        mcp_config_path.write_text(
+            json.dumps(data, indent=2) + "\n", encoding="utf-8"
+        )
+    return True
+
+
 def run_bootstrap(
     repo_root: Path,
     home_dir: Path,
@@ -145,6 +189,9 @@ def run_bootstrap(
     plugins_changed = upsert_entry(
         config_dir / "plugins.json", plugins_entry, dry_run=dry_run
     )
+    mcp_changed = upsert_mcp_server(
+        config_dir / "mcp_config.json", repo_root, dry_run=dry_run
+    )
     rule_status = sync_global_rule(
         source_rule, dest_rule, dry_run=dry_run, force_copy=force_copy
     )
@@ -152,6 +199,7 @@ def run_bootstrap(
     return {
         "skills.json": "updated" if skills_changed else "unchanged",
         "plugins.json": "updated" if plugins_changed else "unchanged",
+        "mcp_config.json": "updated" if mcp_changed else "unchanged",
         "GEMINI.md": rule_status,
         "skills_entry": skills_entry,
         "plugins_entry": plugins_entry,
@@ -194,9 +242,10 @@ def main(argv: list[str] | None = None) -> int:
         force_copy=args.copy_rule,
     )
     prefix = "[DRY RUN] " if args.dry_run else ""
-    print(f"{prefix}skills.json : {summary['skills.json']} ({summary['skills_entry']})")
-    print(f"{prefix}plugins.json: {summary['plugins.json']} ({summary['plugins_entry']})")
-    print(f"{prefix}GEMINI.md   : {summary['GEMINI.md']}")
+    print(f"{prefix}skills.json    : {summary['skills.json']} ({summary['skills_entry']})")
+    print(f"{prefix}plugins.json   : {summary['plugins.json']} ({summary['plugins_entry']})")
+    print(f"{prefix}mcp_config.json: {summary['mcp_config.json']} (agy-skill-loader)")
+    print(f"{prefix}GEMINI.md      : {summary['GEMINI.md']}")
     if summary["GEMINI.md"] == "copied":
         print(
             "Note: Symlink creation was unavailable or skipped; GEMINI.md was copied. "

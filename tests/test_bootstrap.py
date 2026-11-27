@@ -31,6 +31,9 @@ class TestBootstrap(unittest.TestCase):
         (repo / "plugins").mkdir(parents=True)
         (repo / "rules").mkdir(parents=True)
         (repo / "rules" / "GEMINI.md").write_text("# Global Rule\n", encoding="utf-8")
+        mcp_dir = repo / "skills" / "skill-loader" / "scripts"
+        mcp_dir.mkdir(parents=True)
+        (mcp_dir / "skill_loader_mcp.py").write_text("# mcp\n", encoding="utf-8")
         return repo
 
     def test_format_entry_path_inside_and_outside_home(self) -> None:
@@ -168,7 +171,14 @@ class TestBootstrap(unittest.TestCase):
             self.assertIn("copied", out.getvalue())
             self.assertTrue((home / ".gemini" / "config" / "skills.json").exists())
             self.assertTrue((home / ".gemini" / "config" / "plugins.json").exists())
+            self.assertTrue((home / ".gemini" / "config" / "mcp_config.json").exists())
             self.assertTrue((home / ".gemini" / "GEMINI.md").exists())
+
+            # Re-running is idempotent and preserves existing mcpServers
+            mcp_path = home / ".gemini" / "config" / "mcp_config.json"
+            mcp_data = json.loads(mcp_path.read_text(encoding="utf-8"))
+            self.assertIn("agy-skill-loader", mcp_data["mcpServers"])
+            self.assertFalse(bootstrap.upsert_mcp_server(mcp_path, repo))
 
 
 if __name__ == "__main__":
