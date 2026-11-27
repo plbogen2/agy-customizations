@@ -14,6 +14,7 @@ import argparse
 import json
 import math
 import re
+import subprocess
 import sys
 import tempfile
 from collections import Counter
@@ -26,6 +27,8 @@ IGNORED_DIRS: frozenset[str] = frozenset(
 SKILLS_JSON_REL = Path(".gemini") / "config" / "skills.json"
 VAULTS_JSON_REL = Path(".gemini") / "config" / "skill_vaults.json"
 DEFAULT_VAULT_REL = Path(".gemini") / "skill-vault"
+GH_VAULT_SUBDIR = "github"
+GH_REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 FRONTMATTER_RE = re.compile(r"\A---\s*\r?\n(.*?)\r?\n---\s*(?:\r?\n|$)", re.DOTALL)
 TOKEN_RE = re.compile(r"[a-z0-9]+")
 CHARS_PER_TOKEN = 4
@@ -138,6 +141,62 @@ def save_vault_config(
     vaults_cfg.parent.mkdir(parents=True, exist_ok=True)
     vaults_cfg.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     return True
+
+
+def sync_github_repo(
+    repo_slug: str,
+    home: Path,
+    *,
+    vault_root: Path | None = None,
+) -> tuple[str, Path]:
+    """Shallow-clone or fast-forward a GitHub repo into ~/.gemini/skill-vault/github/.
+
+    Validates owner/repo format, clones/pulls using git without shell=True,
+    and registers the directory in skill_vaults.json.
+    Returns (action, local_path) where action is 'cloned' or 'updated'.
+    """
+    cleaned = repo_slug.strip().removesuffix(".git")
+    if not GH_REPO_RE.match(cleaned):
+        raise ValueError(
+            f"Invalid GitHub repo slug '{repo_slug}'. Expected 'owner/repo'."
+        )
+
+    gh_root = vault_root or (home / DEFAULT_VAULT_REL / GH_VAULT_SUBDIR)
+    dest = gh_root / cleaned.replace("/", "__")
+
+    if (dest / ".git").exists():
+        subprocess.run(
+            ["git", "-C", str(dest), "pull", "--ff-only", "--quiet"],
+            check=True,
+        )
+        action = "updated"
+    else:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        url = f"https://github.com/{cleaned}.git"
+        subprocess.run(
+            ["git", "clone", "--depth", "1", "--quiet", url, str(dest)],
+            check=True,
+        )
+        action = "cloned"
+
+    save_vault_config(home / VAULTS_JSON_REL, dest, add=True, home=home)
+    return action, dest
+
+
+def sync_all_github_repos(home: Path) -> list[tuple[str, Path]]:
+    """Fast-forward all GitHub repos currently under ~/.gemini/skill-vault/github/."""
+    gh_root = home / DEFAULT_VAULT_REL / GH_VAULT_SUBDIR
+    if not gh_root.exists():
+        return []
+    results: list[tuple[str, Path]] = []
+    for child in sorted(gh_root.iterdir()):
+        if child.is_dir() and (child / ".git").exists():
+            subprocess.run(
+                ["git", "-C", str(child), "pull", "--ff-only", "--quiet"],
+                check=True,
+            )
+            results.append(("updated", child))
+    return results
 
 
 def _vault_fingerprint(vaults: list[Path]) -> list[tuple[str, float]]:
@@ -416,6 +475,15 @@ def _build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("list-vaults", help="List configured vaults.")
 
+    gh_p = sub.add_parser(
+        "sync-gh", help="Clone or update a GitHub owner/repo into the skill vault."
+    )
+    gh_p.add_argument("repo", help="GitHub repository slug (owner/repo).")
+
+    sub.add_parser(
+        "sync-all", help="Update all GitHub-cloned skill vaults."
+    )
+
     act_p = sub.add_parser("activate", help="Add skill to skills.json include_only.")
     act_p.add_argument("name", help="Skill directory name.")
     act_p.add_argument("--vault-dir", type=Path, required=True, help="Vault path.")
@@ -437,6 +505,25 @@ def main(argv: list[str] | None = None) -> int:
         for v in vaults:
             status = "exists" if v.exists() else "missing"
             print(f"- {v.as_posix()} ({status})")
+        return 0
+
+    if args.command == "sync-gh":
+        try:
+            action, dest = sync_github_repo(args.repo, args.home)
+        except (ValueError, subprocess.CalledProcessError) as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
+        synced_entries = discover_skills([dest], use_cache=False)
+        print(f"{action} {args.repo} -> {dest.as_posix()} ({len(synced_entries)} skill(s))")
+        return 0
+
+    if args.command == "sync-all":
+        try:
+            updated = sync_all_github_repos(args.home)
+        except subprocess.CalledProcessError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
+        print(f"Updated {len(updated)} GitHub vault(s).")
         return 0
 
     if args.command in {"add-vault", "remove-vault"}:

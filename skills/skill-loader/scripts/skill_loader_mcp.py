@@ -9,6 +9,7 @@ without shell-spawn overhead. Uses Python 3.10+ stdlib only.
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 from pathlib import Path
 from typing import Callable
@@ -62,6 +63,17 @@ TOOLS_SPEC: list[dict[str, object]] = [
         "name": "list_vaults",
         "description": "List configured cold-storage skill vaults and skill counts.",
         "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "sync_github_vault",
+        "description": "Shallow-clone or update a GitHub owner/repo into ~/.gemini/skill-vault/github/ and index its skills.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "repo": {"type": "string", "description": "GitHub slug (owner/repo)."},
+            },
+            "required": ["repo"],
+        },
     },
 ]
 
@@ -129,6 +141,17 @@ def dispatch_tool(
         except (KeyError, ValueError, FileNotFoundError) as exc:
             return _text_result(str(exc), is_error=True)
         return _text_result(body)
+
+    if tool_name == "sync_github_vault":
+        repo_slug = str(arguments.get("repo", ""))
+        try:
+            action, dest = skill_loader.sync_github_repo(repo_slug, home)
+        except (ValueError, subprocess.CalledProcessError) as exc:
+            return _text_result(str(exc), is_error=True)
+        found = skill_loader.discover_skills([dest], use_cache=False)
+        return _text_result(
+            f"{action} {repo_slug} -> {dest.as_posix()} ({len(found)} skill(s))"
+        )
 
     return _text_result(f"Unknown tool: {tool_name}", is_error=True)
 

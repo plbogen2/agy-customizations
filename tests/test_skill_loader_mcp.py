@@ -67,7 +67,14 @@ class TestMcpServer(unittest.TestCase):
             assert tools_resp is not None
             names = [t["name"] for t in tools_resp["result"]["tools"]]
             self.assertEqual(
-                names, ["search_skills", "load_skill", "read_skill_file", "list_vaults"]
+                names,
+                [
+                    "search_skills",
+                    "load_skill",
+                    "read_skill_file",
+                    "list_vaults",
+                    "sync_github_vault",
+                ],
             )
 
             bad_method = skill_loader_mcp.handle_request(
@@ -113,6 +120,7 @@ class TestMcpServer(unittest.TestCase):
             for tool, args in [
                 ("load_skill", {"name": "missing"}),
                 ("read_skill_file", {"name": "openscad-helper", "relative_path": "../escape"}),
+                ("sync_github_vault", {"repo": "bad-slug"}),
                 ("nonexistent_tool", {}),
             ]:
                 err_resp = skill_loader_mcp.handle_request(

@@ -34,9 +34,14 @@ on Linux/macOS):
 
 ## Option B: Cross-Platform CLI
 
-### 1. Manage Cold-Storage Vaults
+### 1. Manage & Sync Cold-Storage Vaults (Including GitHub Repos)
 
 ```bash
+# Clone or update any GitHub skill repo into ~/.gemini/skill-vault/github/
+python skills/skill-loader/scripts/skill_loader.py sync-gh OrcaSlicer/orcaslicer-mcp-skills
+python skills/skill-loader/scripts/skill_loader.py sync-all
+
+# Or register a local directory manually
 python skills/skill-loader/scripts/skill_loader.py add-vault /path/to/cloned-skills-repo
 python skills/skill-loader/scripts/skill_loader.py list-vaults
 ```

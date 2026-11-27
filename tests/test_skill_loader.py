@@ -10,6 +10,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 MODULE_PATH = (
     Path(__file__).resolve().parent.parent
@@ -172,6 +173,63 @@ class TestVaultConfigActivationAndCli(unittest.TestCase):
                 self.assertEqual(
                     skill_loader.main(["--home", str(home), "--no-cache", "read-file", "my-skill", "../nope"]),
                     2,
+                )
+
+    def test_sync_github_repo_and_sync_all(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "home"
+            home.mkdir()
+
+            self.assertEqual(skill_loader.sync_all_github_repos(home), [])
+
+            with self.assertRaises(ValueError):
+                skill_loader.sync_github_repo("https://bad/url/extra", home)
+
+            with mock.patch("skill_loader.subprocess.run") as mock_run:
+                action, dest = skill_loader.sync_github_repo(
+                    "OrcaSlicer/orcaslicer-mcp-skills", home
+                )
+            self.assertEqual(action, "cloned")
+            self.assertTrue(mock_run.called)
+            self.assertEqual(dest.name, "OrcaSlicer__orcaslicer-mcp-skills")
+
+            # Simulate existing .git for update + sync_all
+            (dest / ".git").mkdir(parents=True)
+            with mock.patch("skill_loader.subprocess.run"):
+                action2, _ = skill_loader.sync_github_repo(
+                    "OrcaSlicer/orcaslicer-mcp-skills", home
+                )
+                self.assertEqual(action2, "updated")
+                all_res = skill_loader.sync_all_github_repos(home)
+                self.assertEqual(len(all_res), 1)
+
+            out = io.StringIO()
+            with mock.patch("skill_loader.subprocess.run"), redirect_stdout(out):
+                self.assertEqual(
+                    skill_loader.main(
+                        ["--home", str(home), "sync-gh", "ModelRift/openscad-skill"]
+                    ),
+                    0,
+                )
+                self.assertEqual(
+                    skill_loader.main(["--home", str(home), "sync-all"]), 0
+                )
+            self.assertIn("cloned ModelRift/openscad-skill", out.getvalue())
+
+            err = io.StringIO()
+            with redirect_stderr(err):
+                self.assertEqual(
+                    skill_loader.main(["--home", str(home), "sync-gh", "bad_slug"]), 2
+                )
+            with (
+                mock.patch(
+                    "skill_loader.subprocess.run",
+                    side_effect=skill_loader.subprocess.CalledProcessError(1, "git"),
+                ),
+                redirect_stderr(err),
+            ):
+                self.assertEqual(
+                    skill_loader.main(["--home", str(home), "sync-all"]), 2
                 )
 
 
