@@ -10,6 +10,7 @@ agy-customizations/
 │   └── GEMINI.md                 # Global agent rules
 ├── skills/
 │   ├── corp-export/              # Audit & export non-sensitive corp customizations
+│   ├── cross-platform-skills/    # Audit & refactor skills/scripts for Windows & Linux
 │   ├── quality-coverage-gate/    # Lint, pattern/anti-pattern & >=95% coverage gate
 │   └── recipe-pdf-formatter/     # Concise recipe card & printable PDF formatter
 ├── plugins/                      # Bundled plugins (skills + rules + MCP + hooks)
