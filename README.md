@@ -9,11 +9,16 @@ agy-customizations/
 ├── rules/
 │   └── GEMINI.md                 # Global agent rules
 ├── skills/
+│   ├── command-guard/            # Cross-platform PreToolUse command guardrail hook
 │   ├── corp-export/              # Audit & export non-sensitive corp customizations
 │   ├── cross-platform-skills/    # Audit & refactor skills/scripts for Windows & Linux
+│   ├── daily-report/             # Daily status signal harvesting & prose-first report
+│   ├── library-first/            # Anti-reinvention & stdlib/SDK discovery protocol
 │   ├── quality-coverage-gate/    # Lint, pattern/anti-pattern & >=95% coverage gate
 │   ├── recipe-pdf-formatter/     # Concise recipe card & printable PDF formatter
-│   └── skill-loader/             # Discover & load dormant skills on demand
+│   ├── skill-loader/             # Discover & load dormant skills on demand
+│   ├── tech-debt-audit/          # God-object & complexity hotspot scanner
+│   └── weekly-report/            # Weekly status aggregation & narrative report
 ├── catalog/                      # Cold-storage vault for dormant on-demand skills
 ├── plugins/                      # Bundled plugins (skills + rules + MCP + hooks)
 ├── scripts/
